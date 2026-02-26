@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SiteDeploy · Консоль</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&family=Cabinet+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+/* ══════════════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:       #08091180;
+  --bg-solid: #090b12;
+  --surf:     #0d1120;
+  --surf2:    #131929;
+  --surf3:    #19223a;
+  --brd:      #1d2840;
+  --brd2:     #253050;
+  --txt:      #dde6f8;
+  --txt2:     #7f94be;
+  --txt3:     #455270;
+  --acc:      #3b7eff;
+  --acc2:     #7b5cf5;
+  --grn:      #00d48c;
+  --red:      #ff4466;
+  --yel:      #ffbd2e;
+  --ora:      #ff7a3c;
+  --glow:     rgba(59,126,255,.16);
+  --glow2:    rgba(123,92,245,.12);
+  --sbw:      260px;
+  --tph:      60px;
+  --r1: 8px; --r2:12px; --r3:16px; --r4:22px;
+  --fh:'Cabinet Grotesk',sans-serif;
+  --fb:'DM Sans',sans-serif;
+  --fm:'DM Mono',monospace;
+  --ease:.2s cubic-bezier(.4,0,.2,1);
+}
+.light{
+  --bg-solid:#f2f5fb; --surf:#ffffff; --surf2:#f4f6fc;
+  --surf3:#eaeff8;    --brd:#dde4f0;  --brd2:#c6d0e6;
+  --txt:#0b1220;      --txt2:#4f6080; --txt3:#8a9bc0;
+  --acc:#2563eb;      --acc2:#5b21b6;
+  --grn:#059669;      --red:#dc2626;  --yel:#d97706;
+}
+
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--fb);background:var(--bg-solid);color:var(--txt);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:99px}
+button,select,input,textarea{font-family:inherit;font-size:inherit}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+
+/* ══════════════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════════════ */
+.app{display:flex;height:100dvh;width:100vw;overflow:hidden}
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════ */
+#sidebar{
+  width:var(--sbw);flex-shrink:0;
+  background:var(--surf);border-right:1px solid var(--brd);
+  display:flex;flex-direction:column;
+  transition:transform var(--ease),box-shadow var(--ease);
+  z-index:60;
+}
+.sb-head{padding:20px 16px 14px;border-bottom:1px solid var(--brd)}
+.sb-logo{display:flex;align-items:center;gap:10px}
+.sb-logo-ico{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:13px;box-shadow:0 4px 14px var(--glow);
+}
+.sb-logo-name{font-family:var(--fh);font-size:16px;font-weight:900;letter-spacing:-.3px}
+.sb-logo-ver{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3)}
+
+/* Create button in sidebar */
+.sb-create{
+  margin:12px 10px 0;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 14px;border-radius:var(--r2);border:none;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;font-family:var(--fh);font-size:12px;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 16px var(--glow);transition:all var(--ease);
+  width:calc(100% - 20px);
+}
+.sb-create:hover{box-shadow:0 6px 22px var(--glow);transform:translateY(-1px)}
+.sb-create:active{transform:none}
+
+.sb-nav{flex:1;overflow-y:auto;padding:8px 10px}
+.sb-sec{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--txt3);padding:12px 10px 6px}
+.nb{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:var(--r2);border:none;background:none;
+  color:var(--txt2);font-size:13px;font-weight:500;cursor:pointer;
+  transition:all var(--ease);text-align:left;
+}
+.nb:hover{background:var(--surf2);color:var(--txt)}
+.nb.act{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:600;box-shadow:0 4px 14px var(--glow)}
+.nb .ni{width:15px;text-align:center;font-size:13px;flex-shrink:0}
+.nb .bdg{margin-left:auto;background:rgba(255,255,255,.16);color:#fff;font-size:9px;font-weight:800;padding:1px 7px;border-radius:99px}
+.nb:not(.act) .bdg{background:var(--surf3);color:var(--txt3)}
+.nb .bdg.hidden{display:none}
+
+.sb-foot{padding:12px 16px 16px;border-top:1px solid var(--brd);display:flex;flex-direction:column;gap:10px}
+.user-row{display:flex;align-items:center;gap:10px}
+.u-ava{width:32px;height:32px;border-radius:9px;object-fit:cover;border:2px solid var(--brd2);flex-shrink:0}
+.u-name{font-family:var(--fh);font-size:13px;font-weight:800;line-height:1.2}
+.u-plan{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+.conn{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:var(--r1);background:var(--surf2);border:1px solid var(--brd);font-size:11px;font-weight:500;color:var(--txt2)}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.cdot.on{background:var(--grn);box-shadow:0 0 0 3px rgba(0,212,140,.15)}
+.cdot.off{background:var(--red);animation:bk 1.5s infinite}
+.cdot.conn{background:var(--yel);animation:bk 1s infinite}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.3}}
+.theme-sw{display:flex;gap:6px}
+.tsw-btn{flex:1;padding:7px;border-radius:var(--r1);border:1px solid var(--brd);background:none;color:var(--txt2);cursor:pointer;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;transition:all var(--ease)}
+.tsw-btn:hover{background:var(--surf2);color:var(--txt)}
+.tsw-btn.on{border-color:var(--acc);color:var(--acc);background:rgba(59,126,255,.07)}
+
+/* ══════════════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════════════ */
+main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#topbar{height:var(--tph);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:var(--surf);border-bottom:1px solid var(--brd);z-index:10}
+.tl{display:flex;align-items:center;gap:10px}
+.tr{display:flex;align-items:center;gap:8px}
+.mbtn{width:34px;height:34px;border-radius:var(--r1);border:1px solid var(--brd);background:none;color:var(--txt2);cursor:pointer;font-size:13px;display:none;align-items:center;justify-content:center;transition:all var(--ease)}
+.mbtn:hover{background:var(--surf2);color:var(--txt)}
+.ptitle{font-family:var(--fh);font-size:15px;font-weight:900;letter-spacing:-.2px}
+.icobtn{width:34px;height:34px;border-radius:var(--r1);border:1px solid var(--brd);background:none;color:var(--txt2);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all var(--ease)}
+.icobtn:hover{border-color:var(--acc);color:var(--acc);background:rgba(59,126,255,.07)}
+
+/* Create button in topbar (mobile visible) */
+.topbar-create{
+  padding:8px 16px;border-radius:var(--r2);border:none;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;font-family:var(--fh);font-size:11px;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;cursor:pointer;
+  display:none;align-items:center;gap:7px;
+  box-shadow:0 3px 12px var(--glow);transition:all var(--ease);
+}
+.topbar-create:hover{box-shadow:0 5px 18px var(--glow)}
+
+/* ══════════════════════════════════════════════════
+   VIEWPORT & TABS
+══════════════════════════════════════════════════ */
+#viewport{flex:1;overflow-y:auto;overflow-x:hidden}
+.tab{display:none}
+.tab.act{display:block;animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.vpad{padding:24px;max-width:1140px;margin:0 auto}
+
+/* ══════════════════════════════════════════════════
+   BANNER (no token state)
+══════════════════════════════════════════════════ */
+.setup-banner{
+  margin-bottom:24px;
+  background:linear-gradient(135deg,rgba(59,126,255,.08),rgba(123,92,245,.06));
+  border:1px solid rgba(59,126,255,.18);border-radius:var(--r3);
+  padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.setup-banner-left{display:flex;align-items:center;gap:14px}
+.setup-banner-ico{font-size:26px;flex-shrink:0}
+.setup-banner-txt h3{font-family:var(--fh);font-size:15px;font-weight:800;margin-bottom:3px}
+.setup-banner-txt p{font-size:12.5px;color:var(--txt2)}
+.btn-setup{padding:10px 20px;border-radius:var(--r2);border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-family:var(--fh);font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 4px 14px var(--glow);transition:all var(--ease);white-space:nowrap}
+.btn-setup:hover{box-shadow:0 6px 20px var(--glow);transform:translateY(-1px)}
+
+/* ══════════════════════════════════════════════════
+   STATS ROW
+══════════════════════════════════════════════════ */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.sc{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r3);padding:18px 20px;display:flex;align-items:center;gap:14px;transition:transform var(--ease),box-shadow var(--ease)}
+.sc:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.sico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.si-b{background:rgba(59,126,255,.1);color:var(--acc)}
+.si-g{background:rgba(0,212,140,.09);color:var(--grn)}
+.si-p{background:rgba(123,92,245,.1);color:var(--acc2)}
+.si-o{background:rgba(255,122,60,.1);color:var(--ora)}
+.s-lbl{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:3px}
+.s-val{font-family:var(--fh);font-size:26px;font-weight:900;line-height:1}
+
+/* Create project card */
+.create-card{
+  background:none;border:2px dashed var(--brd);border-radius:var(--r3);
+  padding:18px 20px;display:flex;align-items:center;justify-content:center;gap:12px;
+  cursor:pointer;color:var(--txt3);font-size:13px;font-weight:600;
+  transition:all var(--ease);
+}
+.create-card:hover{border-color:var(--acc);color:var(--acc);background:rgba(59,126,255,.04)}
+.create-card i{font-size:15px;transition:transform var(--ease)}
+.create-card:hover i{transform:rotate(90deg)}
+
+/* ══════════════════════════════════════════════════
+   SECTION BAR
+══════════════════════════════════════════════════ */
+.sec-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.sec-bar-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sec-h{font-family:var(--fh);font-size:14px;font-weight:800}
+.search-wrap{display:flex;align-items:center;gap:7px;padding:7px 12px;background:var(--surf2);border:1px solid var(--brd);border-radius:var(--r1);transition:border var(--ease)}
+.search-wrap:focus-within{border-color:var(--acc)}
+.search-wrap i{font-size:11px;color:var(--txt3)}
+.search-inp{border:none;background:none;outline:none;color:var(--txt);font-size:12.5px;width:140px}
+.search-inp::placeholder{color:var(--txt3)}
+
+/* ══════════════════════════════════════════════════
+   REPO CARDS
+══════════════════════════════════════════════════ */
+.repo-grid{display:flex;flex-direction:column;gap:8px}
+.rc{
+  background:var(--surf);border:1px solid var(--brd);border-radius:var(--r3);
+  padding:14px 18px;display:flex;align-items:center;gap:14px;
+  transition:all var(--ease);position:relative;overflow:hidden;
+}
+.rc::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;background:linear-gradient(180deg,var(--acc),var(--acc2));border-radius:0 3px 3px 0;opacity:0;transition:opacity var(--ease)}
+.rc:hover{border-color:var(--brd2);box-shadow:0 4px 20px rgba(0,0,0,.15);transform:translateX(2px)}
+.rc:hover::before{opacity:1}
+.rc-thumb{width:40px;height:40px;border-radius:10px;background:var(--surf2);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;color:var(--txt3);font-size:15px;flex-shrink:0}
+.rc-info{flex:1;min-width:0}
+.rc-nrow{display:flex;align-items:center;gap:7px;margin-bottom:3px;flex-wrap:wrap}
+.rc-name{font-family:var(--fh);font-size:13.5px;font-weight:800}
+.tag{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px}
+.t-priv{background:rgba(123,92,245,.1);color:var(--acc2)}
+.t-pub{background:rgba(0,212,140,.09);color:var(--grn)}
+.t-pages{background:rgba(59,126,255,.1);color:var(--acc)}
+.rc-url{display:flex;align-items:center;gap:6px;margin-top:2px}
+.rc-link{font-family:var(--fm);font-size:11px;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.rc-link:hover{text-decoration:underline}
+.cpybtn{background:none;border:none;cursor:pointer;color:var(--txt3);font-size:11px;padding:2px 4px;transition:color var(--ease);flex-shrink:0}
+.cpybtn:hover{color:var(--acc)}
+.rc-meta{font-size:11px;color:var(--txt3);margin-top:3px}
+.rc-acts{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.bsm{padding:7px 13px;border-radius:var(--r1);font-size:11px;font-weight:700;font-family:var(--fh);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:all var(--ease);border:1px solid transparent;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.b-edit{background:var(--surf2);border-color:var(--brd);color:var(--txt)}
+.b-edit:hover{background:var(--acc);border-color:var(--acc);color:#fff}
+.b-open{background:none;border-color:var(--brd);color:var(--txt2)}
+.b-open:hover{border-color:var(--grn);color:var(--grn)}
+.b-del{background:none;border-color:transparent;color:var(--txt3)}
+.b-del:hover{background:rgba(255,68,102,.08);border-color:var(--red);color:var(--red)}
+
+.empty{padding:50px 20px;text-align:center;color:var(--txt3)}
+.empty i{font-size:30px;margin-bottom:12px;display:block;opacity:.3}
+.empty p{font-size:13.5px;font-weight:500}
+.empty small{display:block;font-size:11.5px;margin-top:5px;opacity:.6}
+
+/* ══════════════════════════════════════════════════
+   EDITOR (full height tab)
+══════════════════════════════════════════════════ */
+#tab-editor{display:none}
+#tab-editor.act{display:flex;flex-direction:column;height:calc(100dvh - var(--tph));overflow:hidden}
+.ed-toolbar{padding:12px 18px;background:var(--surf);border-bottom:1px solid var(--brd);display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;flex-shrink:0}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3)}
+.fi,.fsel{padding:8px 12px;border-radius:var(--r1);border:1px solid var(--brd);background:var(--surf2);color:var(--txt);font-family:var(--fm);font-size:12.5px;outline:none;transition:border var(--ease),box-shadow var(--ease)}
+.fi:focus,.fsel:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+.fsel{font-family:var(--fb);font-size:13px;cursor:pointer;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23455270'%3E%3Cpath d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:15px}
+.btng{padding:8px 15px;border-radius:var(--r1);border:1px solid var(--brd);background:none;color:var(--txt2);cursor:pointer;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:7px;transition:all var(--ease);white-space:nowrap;font-family:var(--fh);text-transform:uppercase;letter-spacing:.05em}
+.btng:hover{background:var(--surf2);color:var(--txt);border-color:var(--brd2)}
+.btnp{padding:8px 18px;border-radius:var(--r1);border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;cursor:pointer;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:0 4px 14px var(--glow);transition:all var(--ease);white-space:nowrap;font-family:var(--fh);text-transform:uppercase;letter-spacing:.05em}
+.btnp:hover{box-shadow:0 6px 20px var(--glow);transform:translateY(-1px)}
+.btnp:active{transform:none}
+.btnp:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* Code-only editor panel */
+.ed-body{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ed-pbar{height:40px;flex-shrink:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#070b14;border-bottom:1px solid #0e1628}
+.ed-pbar-title{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2d4060}
+.mac-d{display:flex;gap:5px}
+.mac-d span{width:10px;height:10px;border-radius:50%}
+.code-actions{display:flex;gap:6px}
+.ca{width:28px;height:28px;border-radius:6px;border:none;background:none;color:#2d4060;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all var(--ease)}
+.ca:hover{background:#0e1628;color:var(--txt2)}
+#htmlCode{flex:1;padding:16px 18px;min-height:0;resize:none;border:none;outline:none;background:#070b14;color:#9db8d8;font-family:var(--fm);font-size:13px;line-height:1.85;tab-size:2}
+#htmlCode::placeholder{color:#1c2e48}
+.ed-footer{height:30px;flex-shrink:0;padding:0 16px;display:flex;align-items:center;justify-content:space-between;background:#060910;border-top:1px solid #0e1628;font-family:var(--fm);font-size:10px;color:#2a3e58}
+
+/* Preview launch strip */
+.prev-strip{
+  flex-shrink:0;padding:10px 18px;background:var(--surf);border-top:1px solid var(--brd);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.prev-strip-left{display:flex;align-items:center;gap:8px}
+.prev-strip-label{font-size:11.5px;color:var(--txt3)}
+#slugPreview{font-family:var(--fm);font-size:11px;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.prev-strip-right{display:flex;gap:8px}
+.prev-btn{padding:8px 16px;border-radius:var(--r1);border:1px solid var(--brd);background:var(--surf2);color:var(--txt2);font-family:var(--fh);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all var(--ease)}
+.prev-btn:hover{border-color:var(--acc);color:var(--acc);background:rgba(59,126,255,.06)}
+.prev-btn-full{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;box-shadow:0 3px 12px var(--glow)}
+.prev-btn-full:hover{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 5px 18px var(--glow);transform:translateY(-1px)}
+
+/* ══════════════════════════════════════════════════
+   PREVIEW MODAL (fullscreen)
+══════════════════════════════════════════════════ */
+#prevModal{position:fixed;inset:0;z-index:400;background:var(--bg-solid);display:none;flex-direction:column}
+#prevModal.open{display:flex}
+.pm-bar{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--surf);border-bottom:1px solid var(--brd);gap:12px}
+.pm-bar-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.pm-bar-title{font-family:var(--fh);font-size:14px;font-weight:800}
+.pm-url{font-family:var(--fm);font-size:10.5px;color:var(--txt3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+.pm-devs{display:flex;gap:5px;flex-shrink:0}
+.pmdb{padding:6px 13px;border-radius:var(--r1);border:1px solid var(--brd);background:none;color:var(--txt3);cursor:pointer;font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px;transition:all var(--ease)}
+.pmdb:hover{border-color:var(--brd2);color:var(--txt)}
+.pmdb.on{border-color:var(--acc);color:var(--acc);background:rgba(59,126,255,.08)}
+.pm-bar-r{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.pm-area{flex:1;overflow:auto;background:#cdd2e0;display:flex;justify-content:center;min-height:0;padding:0}
+.pm-frame-wrap{background:#fff;height:100%;transition:width var(--ease),box-shadow var(--ease);flex-shrink:0;position:relative}
+.pm-frame-wrap.d-mobile{width:390px;height:100%;box-shadow:0 0 0 2px var(--brd2),0 24px 60px rgba(0,0,0,.35);border-radius:20px;overflow:hidden;margin-top:20px;margin-bottom:20px;align-self:flex-start}
+.pm-frame-wrap.d-tablet{width:768px;height:100%;box-shadow:0 0 0 2px var(--brd2),0 20px 50px rgba(0,0,0,.25);border-radius:10px;overflow:hidden;margin-top:16px;margin-bottom:16px;align-self:flex-start}
+.pm-frame-wrap.d-desktop{width:100%;height:100%}
+#pmFrame{width:100%;height:100%;border:none;display:block;min-height:500px}
+
+/* ══════════════════════════════════════════════════
+   LOG TAB
+══════════════════════════════════════════════════ */
+.log-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.li{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r3);padding:13px 17px;display:flex;align-items:center;gap:12px}
+.ldot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.ldot.success{background:var(--grn)}
+.ldot.error{background:var(--red)}
+.ldot.info{background:var(--acc)}
+.li-body{flex:1;min-width:0}
+.li-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.li-meta{font-size:11px;color:var(--txt3);font-family:var(--fm)}
+.li-time{font-size:11px;color:var(--txt3);flex-shrink:0;font-family:var(--fm)}
+
+/* ══════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════ */
+.set-wrap{padding:24px;max-width:600px;margin:0 auto}
+.set-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r4);padding:32px 36px}
+.set-head{text-align:center;margin-bottom:28px}
+.set-ico{width:56px;height:56px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(135deg,rgba(59,126,255,.12),rgba(123,92,245,.12));border:1px solid rgba(59,126,255,.2);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--acc)}
+.set-title{font-family:var(--fh);font-size:20px;font-weight:900;margin-bottom:5px}
+.set-sub{font-size:12.5px;color:var(--txt2);line-height:1.6}
+.f-sec{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--txt3);margin:22px 0 12px;display:flex;align-items:center;gap:8px}
+.f-sec::after{content:'';flex:1;height:1px;background:var(--brd)}
+.fgrp{margin-bottom:16px}
+.flbl{display:block;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:6px}
+.fwrap{position:relative}
+.finp{width:100%;padding:11px 44px 11px 13px;border-radius:var(--r2);border:1px solid var(--brd);background:var(--surf2);color:var(--txt);font-family:var(--fm);font-size:13px;outline:none;transition:border var(--ease),box-shadow var(--ease)}
+.finp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+.finp::placeholder{color:var(--txt3);font-family:var(--fb);font-size:12px}
+.eyebtn{position:absolute;right:11px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--txt3);cursor:pointer;font-size:13px;padding:4px;transition:color var(--ease);line-height:1}
+.eyebtn:hover{color:var(--acc)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fhint{font-size:11px;color:var(--txt3);margin-top:4px}
+.fhint a{color:var(--acc);text-decoration:underline}
+.btn-save{width:100%;padding:14px;border-radius:var(--r2);border:none;margin-top:6px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-family:var(--fh);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:0 5px 20px var(--glow);transition:all var(--ease)}
+.btn-save:hover{transform:translateY(-1px);box-shadow:0 8px 28px var(--glow)}
+.btn-wipe{width:100%;padding:10px;margin-top:8px;background:none;border:none;cursor:pointer;color:var(--red);font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.35;transition:opacity var(--ease)}
+.btn-wipe:hover{opacity:1}
+
+/* ══════════════════════════════════════════════════
+   ANALYSIS TAB
+══════════════════════════════════════════════════ */
+.an-hero{background:linear-gradient(135deg,rgba(59,126,255,.07),rgba(123,92,245,.05));border:1px solid rgba(59,126,255,.14);border-radius:var(--r4);padding:28px 32px;margin-bottom:22px;display:flex;align-items:center;gap:20px}
+.an-hero-ico{font-size:46px;flex-shrink:0}
+.an-hero h2{font-family:var(--fh);font-size:19px;font-weight:900;margin-bottom:6px}
+.an-hero p{font-size:13px;color:var(--txt2);line-height:1.7}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:18px}
+.an-card{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r3);padding:20px 22px}
+.an-ch{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.an-ci{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.an-ct{font-family:var(--fh);font-size:13.5px;font-weight:800}
+.an-cs{font-size:11px;color:var(--txt3);margin-top:1px}
+.ilist{list-style:none;display:flex;flex-direction:column;gap:7px}
+.ilist li{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--txt2);line-height:1.5}
+.ilist li i{font-size:11px;margin-top:3px;flex-shrink:0}
+.il-g{color:var(--grn)} .il-y{color:var(--yel)} .il-r{color:var(--red)} .il-b{color:var(--acc)}
+
+/* Limits table — scrollable wrapper */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--r2)}
+.limits-tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+.limits-tbl th{text-align:left;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);padding:9px 12px;border-bottom:1px solid var(--brd);white-space:nowrap}
+.limits-tbl td{padding:10px 12px;border-bottom:1px solid var(--brd);color:var(--txt2);white-space:nowrap}
+.limits-tbl tr:last-child td{border-bottom:none}
+.limits-tbl tr:hover td{background:var(--surf2)}
+.lok{color:var(--grn);font-weight:700}
+.lwarn{color:var(--yel);font-weight:700}
+.lno{color:var(--red);font-weight:700}
+.lval{font-family:var(--fm);font-size:11.5px}
+
+.wf-steps{display:flex;flex-direction:column;gap:0}
+.wf-s{display:flex;gap:14px;padding:13px 0;position:relative}
+.wf-s:not(:last-child)::before{content:'';position:absolute;left:14px;top:40px;bottom:0;width:1px;background:var(--brd)}
+.wf-n{width:28px;height:28px;border-radius:50%;background:var(--surf2);border:2px solid var(--brd);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--txt2);flex-shrink:0;font-family:var(--fh);z-index:1}
+.wf-c h4{font-family:var(--fh);font-size:13.5px;font-weight:800;margin-bottom:3px}
+.wf-c p{font-size:12px;color:var(--txt2);line-height:1.6}
+.wf-c code{display:inline-block;background:var(--surf2);border:1px solid var(--brd);border-radius:4px;padding:0 6px;font-family:var(--fm);font-size:11px;color:var(--acc)}
+
+/* ══════════════════════════════════════════════════
+   PAGE HEADER
+══════════════════════════════════════════════════ */
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.ph-l h1{font-family:var(--fh);font-size:20px;font-weight:900;letter-spacing:-.3px}
+.ph-l p{font-size:12.5px;color:var(--txt2);margin-top:2px}
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+#toasts{position:fixed;bottom:20px;right:20px;z-index:600;display:flex;flex-direction:column;gap:7px;pointer-events:none;max-width:320px}
+.toast{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r3);padding:12px 15px;display:flex;align-items:center;gap:11px;box-shadow:0 14px 40px rgba(0,0,0,.25);pointer-events:all;animation:tin .3s cubic-bezier(.34,1.56,.64,1) forwards;overflow:hidden;position:relative}
+@keyframes tin{from{transform:translateX(18px) scale(.95);opacity:0}to{transform:none;opacity:1}}
+.toast.out{animation:tout .22s ease forwards}
+@keyframes tout{to{transform:translateX(18px) scale(.95);opacity:0}}
+.tp{position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:tpr 4s linear forwards}
+@keyframes tpr{from{width:100%}to{width:0}}
+.tico{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.ti-i{background:rgba(59,126,255,.1);color:var(--acc)}
+.ti-s{background:rgba(0,212,140,.1);color:var(--grn)}
+.ti-e{background:rgba(255,68,102,.1);color:var(--red)}
+.ti-w{background:rgba(255,189,46,.1);color:var(--yel)}
+.t-title{font-family:var(--fh);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.t-msg{font-size:11px;color:var(--txt2);margin-top:1px}
+
+/* ══════════════════════════════════════════════════
+   DELETE CONFIRM MODAL
+══════════════════════════════════════════════════ */
+#delModal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+#delModal.open{display:flex}
+.del-box{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r4);padding:28px 30px;max-width:420px;width:100%;text-align:center}
+.del-ico{font-size:36px;margin-bottom:14px}
+.del-title{font-family:var(--fh);font-size:17px;font-weight:900;margin-bottom:8px}
+.del-sub{font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:22px}
+.del-name{display:inline-block;background:var(--surf2);border:1px solid var(--brd);border-radius:var(--r1);padding:3px 10px;font-family:var(--fm);font-size:13px;color:var(--acc);margin:4px 0}
+.del-btns{display:flex;gap:10px;justify-content:center}
+.del-cancel{padding:10px 22px;border-radius:var(--r2);border:1px solid var(--brd);background:none;color:var(--txt);cursor:pointer;font-family:var(--fh);font-size:12px;font-weight:700;transition:all var(--ease)}
+.del-cancel:hover{background:var(--surf2)}
+.del-confirm{padding:10px 22px;border-radius:var(--r2);border:none;background:var(--red);color:#fff;cursor:pointer;font-family:var(--fh);font-size:12px;font-weight:800;transition:all var(--ease);box-shadow:0 4px 14px rgba(255,68,102,.3)}
+.del-confirm:hover{box-shadow:0 6px 20px rgba(255,68,102,.4);transform:translateY(-1px)}
+.del-confirm:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+/* ══════════════════════════════════════════════════
+   MOBILE OVERLAY
+══════════════════════════════════════════════════ */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:55;display:none;backdrop-filter:blur(3px)}
+#overlay.on{display:block}
+
+/* ══════════════════════════════════════════════════
+   TEMPLATE MODAL
+══════════════════════════════════════════════════ */
+#tplModal{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+#tplModal.open{display:flex}
+.tpl-box{background:var(--surf);border:1px solid var(--brd);border-radius:var(--r4);width:100%;max-width:640px;padding:26px}
+.tpl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.tpl-title{font-family:var(--fh);font-size:17px;font-weight:900}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.tpl-item{background:var(--surf2);border:1px solid var(--brd);border-radius:var(--r3);padding:18px;cursor:pointer;text-align:left;transition:all var(--ease);color:var(--txt)}
+.tpl-item:hover{border-color:var(--acc);background:rgba(59,126,255,.05)}
+.tpl-item-ico{font-size:28px;margin-bottom:8px}
+.tpl-item-name{font-family:var(--fh);font-size:13px;font-weight:800}
+.tpl-item-desc{font-size:11px;color:var(--txt3);margin-top:3px}
+
+/* ══════════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════════ */
+@media(max-width:900px){
+  .fgrid{grid-template-columns:1fr}
+  .an-hero{flex-direction:column;text-align:center}
+  .pm-devs{display:none}
+}
+@media(max-width:768px){
+  #sidebar{position:fixed;inset:0 auto 0 0;transform:translateX(-100%)}
+  #sidebar.open{transform:translateX(0);box-shadow:4px 0 30px rgba(0,0,0,.3)}
+  .mbtn{display:flex}
+  .topbar-create{display:flex}
+  .sb-create{display:none}
+  #topbar{padding:0 14px}
+  .vpad{padding:16px}
+  .set-wrap{padding:16px}
+  .set-card{padding:22px 18px}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .rc{flex-wrap:wrap}
+  .rc-acts{width:100%;justify-content:flex-end}
+  .ed-toolbar{padding:10px 14px;gap:8px}
+  .prev-strip{flex-direction:column;align-items:flex-start;gap:8px}
+  .an-grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .stats-row{grid-template-columns:1fr}
+  .s-val{font-size:22px}
+  .del-btns{flex-direction:column}
+}
+
+/* ══════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════ */
+.hidden{display:none!important}
+.spin{animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- OVERLAY (mobile sidebar) -->
+<div id="overlay" onclick="closeSidebar()"></div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div id="delModal">
+  <div class="del-box">
+    <div class="del-ico">🗑️</div>
+    <div class="del-title">Удалить репозиторий?</div>
+    <div class="del-sub">
+      Репозиторий <span id="delName" class="del-name"></span> будет<br>
+      <strong>безвозвратно удалён</strong> вместе со всеми файлами.
+    </div>
+    <div class="del-btns">
+      <button class="del-cancel" onclick="closeDelModal()">Отмена</button>
+      <button class="del-confirm" id="delConfirmBtn" onclick="execDelete()"><i class="fa-solid fa-trash"></i> Удалить навсегда</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE MODAL -->
+<div id="tplModal">
+  <div class="tpl-box">
+    <div class="tpl-head">
+      <span class="tpl-title">Шаблоны проектов</span>
+      <button onclick="closeTplModal()" class="icobtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="tplGrid" class="tpl-grid"></div>
+  </div>
+</div>
+
+<!-- FULLSCREEN PREVIEW MODAL -->
+<div id="prevModal">
+  <div class="pm-bar">
+    <div class="pm-bar-l">
+      <button onclick="closePrevModal()" class="icobtn"><i class="fa-solid fa-xmark"></i></button>
+      <span class="pm-bar-title">Предпросмотр</span>
+      <span id="pmUrl" class="pm-url"></span>
+    </div>
+    <div class="pm-devs">
+      <button class="pmdb" onclick="setPmDev('mobile')"><i class="fa-solid fa-mobile-screen"></i> 390px</button>
+      <button class="pmdb" onclick="setPmDev('tablet')"><i class="fa-solid fa-tablet-screen-button"></i> 768px</button>
+      <button class="pmdb on" onclick="setPmDev('desktop')"><i class="fa-solid fa-desktop"></i> Полный</button>
+    </div>
+    <div class="pm-bar-r">
+      <button onclick="openInTab()" class="icobtn" title="Открыть в новой вкладке"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+    </div>
+  </div>
+  <div class="pm-area" id="pmArea">
+    <div class="pm-frame-wrap d-desktop" id="pmWrap">
+      <iframe id="pmFrame"></iframe>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-head">
+      <div class="sb-logo">
+        <div class="sb-logo-ico"><i class="fa-solid fa-layer-group"></i></div>
+        <div>
+          <div class="sb-logo-name">SiteDeploy</div>
+          <div class="sb-logo-ver">Ultimate 3.0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN CREATE BUTTON in sidebar -->
+    <button onclick="openCreateSite()" class="sb-create">
+      <i class="fa-solid fa-plus"></i> Создать сайт
+    </button>
+
+    <nav class="sb-nav">
+      <div class="sb-sec">Консоль</div>
+      <button onclick="nav('dashboard')" id="nav-dashboard" class="nb act">
+        <i class="ni fa-solid fa-house-chimney"></i> Обзор
+        <span id="bdg-repos" class="bdg hidden">0</span>
+      </button>
+      <button onclick="nav('editor')" id="nav-editor" class="nb">
+        <i class="ni fa-solid fa-code"></i> Редактор
+      </button>
+      <button onclick="nav('log')" id="nav-log" class="nb">
+        <i class="ni fa-solid fa-clock-rotate-left"></i> История
+        <span id="bdg-log" class="bdg hidden">0</span>
+      </button>
+      <div class="sb-sec">Справка</div>
+      <button onclick="nav('analysis')" id="nav-analysis" class="nb">
+        <i class="ni fa-brands fa-github"></i> GitHub Pages
+      </button>
+      <button onclick="nav('settings')" id="nav-settings" class="nb">
+        <i class="ni fa-solid fa-shield-halved"></i> Безопасность
+      </button>
+    </nav>
+
+    <div class="sb-foot">
+      <div class="user-row">
+        <img id="uAva" src="https://ui-avatars.com/api/?name=G&background=3b7eff&color=fff&rounded=false&format=svg" class="u-ava" style="border-radius:9px" alt="">
+        <div>
+          <div id="uName" class="u-name">Гость</div>
+          <div class="u-plan">Professional</div>
+        </div>
+      </div>
+      <div id="connPill" class="conn hidden">
+        <span id="cDot" class="cdot off"></span>
+        <span id="cTxt">Offline</span>
+      </div>
+      <div class="theme-sw">
+        <button id="btn-dark"  onclick="setTheme('dark')"  class="tsw-btn on"><i class="fa-solid fa-moon"></i> Тёмная</button>
+        <button id="btn-light" onclick="setTheme('light')" class="tsw-btn"><i class="fa-solid fa-sun"></i> Светлая</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <header id="topbar">
+      <div class="tl">
+        <button class="mbtn" onclick="openSidebar()"><i class="fa-solid fa-bars-staggered"></i></button>
+        <h2 id="ptitle" class="ptitle">Главная панель</h2>
+      </div>
+      <div class="tr">
+        <!-- Create button visible on mobile topbar -->
+        <button onclick="openCreateSite()" class="topbar-create">
+          <i class="fa-solid fa-plus"></i> Создать
+        </button>
+        <button onclick="syncRepos()" class="icobtn" title="Обновить список репозиториев">
+          <i id="syncIco" class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </header>
+
+    <div id="viewport">
+
+      <!-- ─── DASHBOARD ───────────────────────── -->
+      <div id="tab-dashboard" class="tab act">
+        <div class="vpad">
+
+          <!-- Setup banner (shown when no token) -->
+          <div id="setupBanner" class="setup-banner hidden">
+            <div class="setup-banner-left">
+              <div class="setup-banner-ico">🔑</div>
+              <div class="setup-banner-txt">
+                <h3>Добавьте токен GitHub для начала работы</h3>
+                <p>Все данные хранятся только в вашем браузере — никакого внешнего сервера.</p>
+              </div>
+            </div>
+            <button onclick="nav('settings')" class="btn-setup">Настроить →</button>
+          </div>
+
+          <div class="ph">
+            <div class="ph-l">
+              <h1>Главная панель</h1>
+              <p>Управление репозиториями и GitHub Pages</p>
+            </div>
+            <!-- Prominent create button on dashboard header -->
+            <button onclick="openCreateSite()" class="btnp">
+              <i class="fa-solid fa-plus"></i> Создать сайт
+            </button>
+          </div>
+
+          <div class="stats-row">
+            <div class="sc"><div class="sico si-b"><i class="fa-solid fa-globe"></i></div><div><div class="s-lbl">Всего проектов</div><div id="st-total" class="s-val">—</div></div></div>
+            <div class="sc"><div class="sico si-g"><i class="fa-brands fa-github"></i></div><div><div class="s-lbl">Публичных</div><div id="st-pub" class="s-val">—</div></div></div>
+            <div class="sc"><div class="sico si-p"><i class="fa-solid fa-lock"></i></div><div><div class="s-lbl">Приватных</div><div id="st-priv" class="s-val">—</div></div></div>
+            <button onclick="openCreateSite()" class="create-card">
+              <i class="fa-solid fa-plus"></i> Новый проект
+            </button>
+          </div>
+
+          <div class="sec-bar">
+            <div class="sec-bar-l">
+              <h2 class="sec-h">Репозитории</h2>
+              <div class="search-wrap">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="repoSearch" class="search-inp" placeholder="Поиск..." oninput="filterRepos()">
+              </div>
+            </div>
+            <span id="repoCnt" style="font-size:11.5px;color:var(--txt3)"></span>
+          </div>
+
+          <div id="repoList" class="repo-grid">
+            <div class="empty"><i class="fa-solid fa-circle-notch spin"></i><p>Загрузка данных...</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── EDITOR ───────────────────────────── -->
+      <div id="tab-editor" class="tab">
+        <div class="ed-toolbar">
+          <div class="fg">
+            <span class="fl">Slug проекта</span>
+            <input type="text" id="siteName" class="fi" placeholder="my-site" style="width:180px" oninput="onSlugInput()">
+          </div>
+          <div class="fg">
+            <span class="fl">Видимость</span>
+            <select id="isPrivate" class="fsel" style="width:200px">
+              <option value="false">🌍 Публичный — GitHub Pages</option>
+              <option value="true">🔒 Приватный — хранилище</option>
+            </select>
+          </div>
+          <div class="fg">
+            <span class="fl">Ветка</span>
+            <select id="repoBranch" class="fsel" style="width:110px">
+              <option value="main">main</option>
+              <option value="gh-pages">gh-pages</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:7px;padding-bottom:1px;flex-wrap:wrap">
+            <button onclick="document.getElementById('fileIn').click()" class="btng"><i class="fa-solid fa-file-import"></i> Файл</button>
+            <button onclick="openTplModal()" class="btng"><i class="fa-solid fa-wand-magic-sparkles"></i> Шаблон</button>
+            <button onclick="startDeploy()" id="deployBtn" class="btnp"><i class="fa-solid fa-paper-plane"></i> Опубликовать</button>
+          </div>
+        </div>
+
+        <!-- Full-width code editor -->
+        <div class="ed-body">
+          <div class="ed-pbar">
+            <span class="ed-pbar-title">HTML Редактор · Ctrl+Enter для деплоя</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="code-actions">
+                <button class="ca" onclick="clearCode()" title="Очистить редактор"><i class="fa-solid fa-trash-can"></i></button>
+                <button class="ca" onclick="copyCode()" title="Копировать код"><i class="fa-regular fa-copy"></i></button>
+              </div>
+              <div class="mac-d">
+                <span style="background:#ff5f57"></span>
+                <span style="background:#febc2e"></span>
+                <span style="background:#28c840"></span>
+              </div>
+            </div>
+          </div>
+          <textarea id="htmlCode" oninput="onCodeInput()" spellcheck="false" placeholder="<!-- Введите HTML или выберите шаблон... -->&#10;&#10;<!DOCTYPE html>&#10;<html lang=&quot;ru&quot;>&#10;<head>&#10;  <meta charset=&quot;UTF-8&quot;>&#10;  <meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;>&#10;  <title>Мой сайт</title>&#10;</head>&#10;<body>&#10;&#10;</body>&#10;</html>"></textarea>
+          <div class="ed-footer">
+            <span id="cLoc">0 строк · 0 символов</span>
+            <span id="cBytes">0 байт</span>
+          </div>
+        </div>
+
+        <!-- Preview launch strip -->
+        <div class="prev-strip">
+          <div class="prev-strip-left">
+            <span class="prev-strip-label">URL сайта:</span>
+            <span id="slugPreview">—</span>
+          </div>
+          <div class="prev-strip-right">
+            <button onclick="openPrevModal('mobile')" class="prev-btn"><i class="fa-solid fa-mobile-screen"></i> 390px</button>
+            <button onclick="openPrevModal('tablet')" class="prev-btn"><i class="fa-solid fa-tablet-screen-button"></i> 768px</button>
+            <button onclick="openPrevModal('desktop')" class="prev-btn prev-btn-full"><i class="fa-solid fa-expand"></i> Предпросмотр</button>
+          </div>
+        </div>
+
+        <input type="file" id="fileIn" accept=".html,.htm" style="display:none">
+      </div>
+
+      <!-- ─── LOG ───────────────────────────────── -->
+      <div id="tab-log" class="tab">
+        <div class="vpad">
+          <div class="ph">
+            <div class="ph-l"><h1>История деплоев</h1><p>Последние 50 действий, хранятся в браузере</p></div>
+            <button onclick="clearLog()" class="btng"><i class="fa-solid fa-trash"></i> Очистить</button>
+          </div>
+          <div id="logList" class="log-list"></div>
+        </div>
+      </div>
+
+      <!-- ─── ANALYSIS ──────────────────────────── -->
+      <div id="tab-analysis" class="tab">
+        <div class="vpad">
+          <div class="an-hero">
+            <div class="an-hero-ico">🚀</div>
+            <div>
+              <h2>GitHub Pages — Полный анализ</h2>
+              <p>Бесплатный хостинг статических сайтов прямо из репозитория. HTML, CSS, JS, Jekyll и любые статические фреймворки. Автоматический HTTPS, CDN Fastly, кастомные домены.</p>
+            </div>
+          </div>
+
+          <div class="an-grid">
+            <div class="an-card">
+              <div class="an-ch"><div class="an-ci si-g"><i class="fa-solid fa-circle-check"></i></div><div><div class="an-ct">Поддерживается</div><div class="an-cs">Технологии и форматы</div></div></div>
+              <ul class="ilist">
+                <li><i class="il-g fa-solid fa-check"></i>HTML, CSS, JavaScript — нативно</li>
+                <li><i class="il-g fa-solid fa-check"></i>Jekyll — встроенный генератор</li>
+                <li><i class="il-g fa-solid fa-check"></i>React, Vue, Svelte после сборки</li>
+                <li><i class="il-g fa-solid fa-check"></i>HTTPS/TLS — автоматически</li>
+                <li><i class="il-g fa-solid fa-check"></i>Кастомный домен (CNAME)</li>
+                <li><i class="il-g fa-solid fa-check"></i>GitHub Actions CI/CD</li>
+                <li><i class="il-g fa-solid fa-check"></i>CDN Fastly — глобальная сеть</li>
+              </ul>
+            </div>
+            <div class="an-card">
+              <div class="an-ch"><div class="an-ci si-o"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="an-ct">Ограничения</div><div class="an-cs">Важно знать</div></div></div>
+              <ul class="ilist">
+                <li><i class="il-y fa-solid fa-minus"></i>Только статика — без backend</li>
+                <li><i class="il-r fa-solid fa-xmark"></i>Нет PHP, Python, Node.js</li>
+                <li><i class="il-r fa-solid fa-xmark"></i>Нет базы данных</li>
+                <li><i class="il-y fa-solid fa-minus"></i>Репо ≤ 1 ГБ (рекомендуется ≤ 50 МБ)</li>
+                <li><i class="il-y fa-solid fa-minus"></i>100 ГБ/мес пропускной способности</li>
+                <li><i class="il-y fa-solid fa-minus"></i>10 сборок Jekyll в час</li>
+                <li><i class="il-r fa-solid fa-xmark"></i>Запрет коммерческих транзакций</li>
+              </ul>
+            </div>
+            <div class="an-card">
+              <div class="an-ch"><div class="an-ci si-b"><i class="fa-solid fa-code-branch"></i></div><div><div class="an-ct">Типы Pages</div><div class="an-cs">User / Org / Project</div></div></div>
+              <ul class="ilist">
+                <li><i class="il-b fa-solid fa-user"></i><strong>User:</strong> repo: <code style="font-family:var(--fm);background:var(--surf2);padding:0 5px;border-radius:4px;font-size:11px">user.github.io</code></li>
+                <li><i class="il-b fa-solid fa-building"></i><strong>Org:</strong> repo: <code style="font-family:var(--fm);background:var(--surf2);padding:0 5px;border-radius:4px;font-size:11px">org.github.io</code></li>
+                <li><i class="il-b fa-solid fa-folder"></i><strong>Project:</strong> любой repo → <code style="font-family:var(--fm);background:var(--surf2);padding:0 5px;border-radius:4px;font-size:11px">user.github.io/repo</code></li>
+                <li><i class="il-g fa-solid fa-check"></i>Ветки: main, master, gh-pages, /docs</li>
+              </ul>
+            </div>
+            <div class="an-card">
+              <div class="an-ch"><div class="an-ci si-p"><i class="fa-solid fa-link"></i></div><div><div class="an-ct">Кастомный домен</div><div class="an-cs">Настройка DNS</div></div></div>
+              <ul class="ilist">
+                <li><i class="il-g fa-solid fa-check"></i>Файл <code style="font-family:var(--fm);background:var(--surf2);padding:0 5px;border-radius:4px;font-size:11px">CNAME</code> с вашим доменом</li>
+                <li><i class="il-b fa-solid fa-arrow-right"></i>Apex: A → 185.199.108–111.153.153</li>
+                <li><i class="il-b fa-solid fa-arrow-right"></i>Sub: CNAME → username.github.io</li>
+                <li><i class="il-g fa-solid fa-check"></i>SSL Let's Encrypt — автоматически</li>
+                <li><i class="il-y fa-solid fa-minus"></i>Проверка DNS до 24 часов</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Limits table with scroll wrapper -->
+          <div class="an-card" style="margin-bottom:18px">
+            <div class="an-ch"><div class="an-ci si-b"><i class="fa-solid fa-table"></i></div><div><div class="an-ct">Лимиты по тарифам</div></div></div>
+            <div class="tbl-wrap">
+              <table class="limits-tbl">
+                <thead><tr><th>Параметр</th><th>Free</th><th>Pro / Teams</th><th>Enterprise</th></tr></thead>
+                <tbody>
+                  <tr><td>GitHub Pages</td><td class="lok lval">✓ Публичные репо</td><td class="lok lval">✓ Все репо</td><td class="lok lval">✓ Все репо</td></tr>
+                  <tr><td>Private Pages</td><td class="lno lval">✗ Недоступно</td><td class="lok lval">✓ Доступно</td><td class="lok lval">✓ Доступно</td></tr>
+                  <tr><td>Размер репо</td><td class="lval">≤ 1 ГБ</td><td class="lval">≤ 1 ГБ</td><td class="lval">≤ 1 ГБ</td></tr>
+                  <tr><td>Пропускная способность</td><td class="lval">100 ГБ / мес</td><td class="lval">100 ГБ / мес</td><td class="lval">100 ГБ / мес</td></tr>
+                  <tr><td>Jekyll сборок / час</td><td class="lval">10</td><td class="lval">10</td><td class="lval">10</td></tr>
+                  <tr><td>Actions минут / мес</td><td class="lval">2 000</td><td class="lval">3 000</td><td class="lval">50 000</td></tr>
+                  <tr><td>Хранилище Actions</td><td class="lval">500 МБ</td><td class="lval">1 ГБ</td><td class="lval">50 ГБ</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Workflow -->
+          <div class="an-card">
+            <div class="an-ch"><div class="an-ci si-g"><i class="fa-solid fa-rocket"></i></div><div><div class="an-ct">Как работает SiteDeploy</div></div></div>
+            <div class="wf-steps">
+              <div class="wf-s"><div class="wf-n">1</div><div class="wf-c"><h4>Создание репозитория</h4><p>POST /user/repos с <code>auto_init:true</code>. Через 2 с доступна ветка <code>main</code>.</p></div></div>
+              <div class="wf-s"><div class="wf-n">2</div><div class="wf-c"><h4>Загрузка index.html</h4><p>Код → Base64 → PUT /repos/:owner/:repo/contents/index.html. При обновлении передаётся SHA файла.</p></div></div>
+              <div class="wf-s"><div class="wf-n">3</div><div class="wf-c"><h4>Активация GitHub Pages</h4><p>POST /repos/:owner/:repo/pages. Если Pages уже включены — шаг пропускается.</p></div></div>
+              <div class="wf-s"><div class="wf-n">4</div><div class="wf-c"><h4>Публикация (1–3 мин)</h4><p>GitHub собирает сайт автоматически. URL: <code>username.github.io/repo-name</code></p></div></div>
+              <div class="wf-s"><div class="wf-n">5</div><div class="wf-c"><h4>Уведомление в Telegram</h4><p>Если бот настроен — приходит сообщение с именем проекта и ссылкой.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── SETTINGS ──────────────────────────── -->
+      <div id="tab-settings" class="tab">
+        <div class="set-wrap">
+          <div class="set-card">
+            <div class="set-head">
+              <div class="set-ico"><i class="fa-solid fa-key"></i></div>
+              <h3 class="set-title">Центр безопасности</h3>
+              <p class="set-sub">Токены хранятся в localStorage вашего браузера.<br>Ни один байт не передаётся на внешние серверы.</p>
+            </div>
+
+            <div class="f-sec"><i class="fa-brands fa-github"></i> GitHub</div>
+            <div class="fgrp">
+              <label class="flbl" for="ghToken">Personal Access Token</label>
+              <div class="fwrap">
+                <input type="password" id="ghToken" class="finp" placeholder="Вставьте ваш GitHub токен" autocomplete="off">
+                <button type="button" class="eyebtn" onclick="toggleVis('ghToken',this)"><i class="fa-regular fa-eye"></i></button>
+              </div>
+              <div class="fhint">Права: <strong>repo</strong>, <strong>delete_repo</strong>. <a href="https://github.com/settings/tokens/new?scopes=repo,delete_repo" target="_blank" rel="noopener">Создать токен →</a></div>
+            </div>
+
+            <div class="f-sec"><i class="fa-brands fa-telegram"></i> Telegram (необязательно)</div>
+            <div class="fgrid">
+              <div class="fgrp">
+                <label class="flbl" for="tgToken">Bot Token</label>
+                <div class="fwrap">
+                  <input type="password" id="tgToken" class="finp" placeholder="Токен от @BotFather" autocomplete="off">
+                  <button type="button" class="eyebtn" onclick="toggleVis('tgToken',this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+                <div class="fhint"><a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a></div>
+              </div>
+              <div class="fgrp">
+                <label class="flbl" for="tgChat">Chat ID</label>
+                <div class="fwrap">
+                  <input type="password" id="tgChat" class="finp" placeholder="Ваш Chat ID" autocomplete="off">
+                  <button type="button" class="eyebtn" onclick="toggleVis('tgChat',this)"><i class="fa-regular fa-eye"></i></button>
+                </div>
+                <div class="fhint"><a href="https://t.me/userinfobot" target="_blank" rel="noopener">@userinfobot</a></div>
+              </div>
+            </div>
+
+            <button onclick="saveSettings()" class="btn-save">Сохранить и подключиться</button>
+            <button onclick="wipeAll()" class="btn-wipe"><i class="fa-solid fa-trash"></i> Удалить все данные</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /viewport -->
+  </main>
+</div><!-- /app -->
+
+<!-- TOASTS -->
+<div id="toasts"></div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   CONSTANTS & STATE
+══════════════════════════════════════════════════ */
+const GH_API  = 'https://api.github.com';
+const K = { gh:'_sd_gh', tgt:'_sd_tgt', tgc:'_sd_tgc', log:'_sd_log', theme:'_sd_theme' };
+
+let authUser   = null;
+let reposCache = [];
+let delTarget  = null;    // repo name pending delete
+let _debounce  = null;
+
+/* ══════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════ */
+const $  = id => document.getElementById(id);
+const ls = k  => localStorage.getItem(k) || '';
+const lw = (k,v) => localStorage.setItem(k,v);
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+function timeAgo(ts){
+  const d = Date.now()-ts;
+  if(d<60000)   return 'только что';
+  if(d<3600000) return `${Math.floor(d/60000)} мин. назад`;
+  if(d<86400000)return `${Math.floor(d/3600000)} ч. назад`;
+  return new Date(ts).toLocaleDateString('ru',{day:'numeric',month:'short'});
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)) }
+
+/* ══════════════════════════════════════════════════
+   VAULT
+══════════════════════════════════════════════════ */
+const vault = {
+  get(){ return { gh:ls(K.gh), tgT:ls(K.tgt), tgC:ls(K.tgc) } },
+  save(){
+    lw(K.gh,  $('ghToken').value.trim());
+    lw(K.tgt, $('tgToken').value.trim());
+    lw(K.tgc, $('tgChat').value.trim());
+  },
+  fill(){
+    const v = vault.get();
+    $('ghToken').value = v.gh  || '';
+    $('tgToken').value = v.tgT || '';
+    $('tgChat').value  = v.tgC || '';
+  }
+};
+
+/* ══════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════ */
+function toast(title, msg, type='info'){
+  const ic = {info:'fa-circle-info',success:'fa-circle-check',error:'fa-circle-exclamation',warning:'fa-triangle-exclamation'};
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div class="tico ti-${type}"><i class="fa-solid ${ic[type]||ic.info}"></i></div><div class="toast-body"><div class="t-title">${esc(title)}</div><div class="t-msg">${esc(msg)}</div></div><div class="tp"></div>`;
+  $('toasts').appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),250) }, 4000);
+}
+
+/* ══════════════════════════════════════════════════
+   DEPLOY LOG
+══════════════════════════════════════════════════ */
+const dlog = {
+  list(){ try{return JSON.parse(localStorage.getItem(K.log)||'[]')}catch{return[]} },
+  add(e){
+    const l=[...dlog.list()];
+    l.unshift({...e,ts:Date.now()});
+    if(l.length>50)l.length=50;
+    lw(K.log,JSON.stringify(l));
+    dlog.render(); updLogBadge();
+  },
+  clear(){ localStorage.removeItem(K.log); dlog.render(); updLogBadge() },
+  render(){
+    const l=dlog.list();
+    const el=$('logList');
+    if(!l.length){ el.innerHTML=`<div class="empty"><i class="fa-solid fa-clock-rotate-left"></i><p>История пуста</p><small>Здесь появятся записи о деплоях и удалениях</small></div>`; return }
+    el.innerHTML=l.map(e=>`<div class="li"><div class="ldot ${e.type}"></div><div class="li-body"><div class="li-title">${esc(e.title)}</div><div class="li-meta">${esc(e.msg)}</div></div><div class="li-time">${timeAgo(e.ts)}</div></div>`).join('');
+  }
+};
+function clearLog(){ if(!confirm('Очистить историю деплоев?'))return; dlog.clear(); toast('История','Журнал очищен','info') }
+function updLogBadge(){ const n=dlog.list().length; const b=$('bdg-log'); b.textContent=n; n?b.classList.remove('hidden'):b.classList.add('hidden') }
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+const TITLES = { dashboard:'Главная панель', editor:'Редактор', log:'История деплоев', analysis:'GitHub Pages — Анализ', settings:'Безопасность' };
+function nav(t){
+  closeSidebar();
+  document.querySelectorAll('.tab').forEach(s=>s.classList.remove('act'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('act'));
+  $('tab-'+t).classList.add('act');
+  $('nav-'+t).classList.add('act');
+  $('ptitle').textContent = TITLES[t]||'';
+  if(t==='log') dlog.render();
+}
+
+function openCreateSite(){ nav('editor'); $('siteName').focus() }
+
+/* ══════════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════════ */
+function openSidebar(){ $('sidebar').classList.add('open'); $('overlay').classList.add('on') }
+function closeSidebar(){ $('sidebar').classList.remove('open'); $('overlay').classList.remove('on') }
+
+/* ══════════════════════════════════════════════════
+   THEME
+══════════════════════════════════════════════════ */
+function setTheme(t){
+  document.body.classList.toggle('light', t==='light');
+  $('btn-dark').classList.toggle('on', t==='dark');
+  $('btn-light').classList.toggle('on', t==='light');
+  lw(K.theme, t);
+}
+
+/* ══════════════════════════════════════════════════
+   TOGGLE PASSWORD VISIBILITY
+══════════════════════════════════════════════════ */
+function toggleVis(fid, btn){
+  const inp = $(fid);
+  const ico = btn.querySelector('i');
+  inp.type = inp.type==='password' ? 'text' : 'password';
+  ico.className = inp.type==='password' ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash';
+}
+
+/* ══════════════════════════════════════════════════
+   GITHUB API (uses Bearer — modern auth header)
+══════════════════════════════════════════════════ */
+async function ghFetch(path, method='GET', body=null){
+  const {gh} = vault.get();
+  if(!gh) throw new Error('Нет токена GitHub');
+  const res = await fetch(GH_API+path, {
+    method,
+    headers:{
+      'Authorization': `Bearer ${gh}`,          // modern Bearer auth
+      'Accept': 'application/vnd.github+json',   // modern API header
+      'X-GitHub-Api-Version': '2022-11-28',      // version pin
+      'Content-Type': 'application/json'
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+  if(!res.ok){
+    let msg = res.statusText;
+    try{ const j=await res.json(); msg = j.message||msg }catch(_){}
+    // Helpful specific messages
+    if(res.status===401) throw new Error('Токен недействителен или истёк — проверьте настройки');
+    if(res.status===403) throw new Error('Нет прав на это действие. Проверьте права токена (repo, delete_repo)');
+    if(res.status===404) throw new Error(`Не найдено: ${path}`);
+    if(res.status===422) throw new Error('Репозиторий уже существует или неверные данные');
+    throw new Error(`GitHub API ${res.status}: ${msg}`);
+  }
+  return res.status===204 ? null : res.json();
+}
+
+/* ══════════════════════════════════════════════════
+   INIT APP
+══════════════════════════════════════════════════ */
+async function initApp(){
+  const {gh} = vault.get();
+  const pill = $('connPill');
+  const dot  = $('cDot');
+  const txt  = $('cTxt');
+
+  // Always show dashboard — never auto-redirect to settings
+  // Just show banner if no token
+  if(!gh){
+    $('setupBanner').classList.remove('hidden');
+    pill.classList.add('hidden');
+    // Show empty repos state
+    $('repoList').innerHTML = `<div class="empty"><i class="fa-brands fa-github"></i><p>Добавьте токен GitHub для загрузки репозиториев</p><small>Перейдите в раздел «Безопасность»</small></div>`;
+    $('st-total').textContent = '0';
+    $('st-pub').textContent = '0';
+    $('st-priv').textContent = '0';
+    return;
+  }
+
+  $('setupBanner').classList.add('hidden');
+  pill.classList.remove('hidden');
+  dot.className = 'cdot conn';
+  txt.textContent = 'Подключение...';
+
+  try{
+    authUser = await ghFetch('/user');
+    $('uName').textContent = authUser.login;
+    $('uAva').src = authUser.avatar_url;
+    dot.className = 'cdot on';
+    txt.textContent = authUser.login;
+    await syncRepos();
+  } catch(e){
+    dot.className = 'cdot off';
+    txt.textContent = 'Ошибка';
+    toast('Ошибка входа', e.message, 'error');
+    $('setupBanner').classList.remove('hidden');
+    $('repoList').innerHTML = `<div class="empty" style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   SYNC REPOS
+══════════════════════════════════════════════════ */
+async function syncRepos(){
+  if(!authUser){ await initApp(); return }
+  const ico = $('syncIco');
+  const list = $('repoList');
+  ico.classList.add('spin');
+  list.innerHTML = `<div class="empty"><i class="fa-solid fa-circle-notch spin"></i><p>Синхронизация...</p></div>`;
+
+  try{
+    const repos = await ghFetch('/user/repos?sort=updated&per_page=100&affiliation=owner');
+    reposCache = repos;
+
+    const total = repos.length;
+    const pub   = repos.filter(r=>!r.private).length;
+    const priv  = repos.filter(r=>r.private).length;
+
+    $('st-total').textContent = total;
+    $('st-pub').textContent   = pub;
+    $('st-priv').textContent  = priv;
+
+    const bdg = $('bdg-repos');
+    bdg.textContent = total;
+    total ? bdg.classList.remove('hidden') : bdg.classList.add('hidden');
+
+    renderRepos(repos);
+  } catch(e){
+    list.innerHTML = `<div class="empty" style="color:var(--red)"><i class="fa-solid fa-triangle-exclamation"></i><p>${esc(e.message)}</p></div>`;
+    toast('Ошибка загрузки', e.message, 'error');
+  } finally{
+    setTimeout(()=>ico.classList.remove('spin'), 600);
+  }
+}
+
+function renderRepos(repos){
+  const list = $('repoList');
+  $('repoCnt').textContent = repos.length ? `${repos.length} репозиториев` : '';
+
+  if(!repos.length){
+    list.innerHTML = `<div class="empty"><i class="fa-solid fa-folder-open"></i><p>Нет репозиториев</p><small>Нажмите «Создать сайт» для начала</small></div>`;
+    return;
+  }
+
+  const login = authUser.login.toLowerCase();
+  list.innerHTML = repos.map(repo=>{
+    const url     = `https://${login}.github.io/${repo.name}/`;
+    const updated = new Date(repo.updated_at).toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric'});
+    const stars   = repo.stargazers_count>0 ? `<span style="color:var(--yel);font-size:11px"><i class="fa-solid fa-star"></i> ${repo.stargazers_count}</span>` : '';
+    // Use data-name to avoid escaping issues in onclick
+    return `<div class="rc">
+      <div class="rc-thumb"><i class="fa-solid fa-code-branch"></i></div>
+      <div class="rc-info">
+        <div class="rc-nrow">
+          <span class="rc-name">${esc(repo.name)}</span>
+          <span class="tag ${repo.private?'t-priv':'t-pub'}">${repo.private?'🔒 Приватный':'🌍 Публичный'}</span>
+          ${!repo.private?'<span class="tag t-pages">Pages</span>':''}
+          ${stars}
+        </div>
+        <div class="rc-url">
+          <a href="${url}" target="_blank" rel="noopener" class="rc-link">${url}</a>
+          <button class="cpybtn" onclick="copyUrl(event)" data-url="${url}" title="Копировать ссылку"><i class="fa-regular fa-copy"></i></button>
+        </div>
+        <div class="rc-meta">Обновлён ${updated}${repo.description?' · '+esc(repo.description):''}</div>
+      </div>
+      <div class="rc-acts">
+        <button class="bsm b-open" onclick="openUrl(event)" data-url="${url}" title="Открыть сайт"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>
+        <button class="bsm b-edit" onclick="editRepo(event)" data-name="${esc(repo.name)}"><i class="fa-solid fa-pen"></i> Правка</button>
+        <button class="bsm b-del" onclick="confirmDelete(event)" data-name="${esc(repo.name)}" title="Удалить репозиторий"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterRepos(){
+  const q = $('repoSearch').value.toLowerCase();
+  const f = reposCache.filter(r=>r.name.toLowerCase().includes(q)||(r.description||'').toLowerCase().includes(q));
+  renderRepos(f);
+}
+
+// Use event data-attributes to avoid inline quote escaping bugs
+function copyUrl(e)   { const url = e.currentTarget.dataset.url; navigator.clipboard.writeText(url).then(()=>toast('Скопировано','Ссылка в буфере обмена','success')).catch(()=>fallbackCopy(url)) }
+function openUrl(e)   { window.open(e.currentTarget.dataset.url,'_blank') }
+function editRepo(e)  { loadRepoForEdit(e.currentTarget.dataset.name) }
+function confirmDelete(e){ showDelModal(e.currentTarget.dataset.name) }
+
+/* ══════════════════════════════════════════════════
+   DELETE MODAL & EXEC
+══════════════════════════════════════════════════ */
+function showDelModal(name){
+  delTarget = name;
+  $('delName').textContent = name;
+  $('delConfirmBtn').disabled = false;
+  $('delConfirmBtn').innerHTML = '<i class="fa-solid fa-trash"></i> Удалить навсегда';
+  $('delModal').classList.add('open');
+}
+function closeDelModal(){ $('delModal').classList.remove('open'); delTarget = null }
+
+async function execDelete(){
+  if(!delTarget || !authUser) return;
+  const name = delTarget;
+  const btn  = $('delConfirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch spin"></i> Удаление...';
+
+  try{
+    // GitHub DELETE repos requires: DELETE /repos/{owner}/{repo}
+    // Token MUST have delete_repo scope
+    await ghFetch(`/repos/${authUser.login}/${name}`, 'DELETE');
+    toast('Удалено', `${name} удалён из GitHub`, 'success');
+    dlog.add({ type:'error', title:`Удалён: ${name}`, msg:'Репозиторий полностью удалён с GitHub' });
+    await sendTG(`🗑 <b>Удалён репозиторий:</b> <code>${name}</code>`);
+    closeDelModal();
+    await syncRepos();
+  } catch(e){
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-trash"></i> Удалить навсегда';
+    toast('Ошибка удаления', e.message, 'error');
+    // Guide user to fix token
+    if(e.message.includes('прав') || e.message.includes('403')){
+      setTimeout(()=>toast('Подсказка','Добавьте право delete_repo в настройках токена GitHub','warning'), 800);
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   EDIT REPO
+══════════════════════════════════════════════════ */
+async function loadRepoForEdit(name){
+  nav('editor');
+  $('siteName').value  = name;
+  $('htmlCode').value  = '<!-- Загрузка содержимого репозитория... -->';
+  updateCodeStats(); onSlugInput();
+
+  try{
+    const f = await ghFetch(`/repos/${authUser.login}/${name}/contents/index.html`);
+    // Decode base64 (handle possible line breaks in base64)
+    const raw  = f.content.replace(/\n/g,'');
+    const src  = decodeURIComponent(Array.from(atob(raw)).map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));
+    $('htmlCode').value = src;
+    updateCodeStats();
+    toast('Загружено', `Редактирование: ${name}`, 'info');
+    dlog.add({ type:'info', title:`Открыт: ${name}`, msg:'index.html загружен для редактирования' });
+  } catch(e){
+    $('htmlCode').value = '';
+    toast('Ошибка загрузки', 'index.html не найден в репозитории', 'error');
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   DEPLOY
+══════════════════════════════════════════════════ */
+async function startDeploy(){
+  if(!authUser){ toast('Нет подключения','Добавьте токен GitHub в настройках','error'); nav('settings'); return }
+
+  const slug   = $('siteName').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/^-+|-+$/g,'');
+  const code   = $('htmlCode').value.trim();
+  const isPriv = $('isPrivate').value==='true';
+  const branch = $('repoBranch').value;
+
+  if(!slug){ toast('Ошибка','Укажите slug (ID) проекта','error'); $('siteName').focus(); return }
+  if(!code) { toast('Ошибка','Редактор пуст — вставьте HTML','error'); return }
+  if(slug.length>100){ toast('Ошибка','Slug слишком длинный (макс. 100 символов)','error'); return }
+
+  const btn  = $('deployBtn');
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch spin"></i> Публикация...';
+
+  try{
+    // 1 — check / create repo
+    let exists = false;
+    try{ await ghFetch(`/repos/${authUser.login}/${slug}`); exists = true } catch(_){}
+
+    if(!exists){
+      await ghFetch('/user/repos','POST',{ name:slug, private:isPriv, auto_init:true, description:'Deployed via SiteDeploy' });
+      await sleep(2500);  // wait for default branch to be created
+    }
+
+    // 2 — get SHA of existing file (for update)
+    let sha = null;
+    try{
+      const f = await ghFetch(`/repos/${authUser.login}/${slug}/contents/index.html?ref=${branch}`);
+      sha = f.sha;
+    } catch(_){}
+
+    // 3 — encode and upload
+    const content = btoa(encodeURIComponent(code).replace(/%([0-9A-F]{2})/g,(_,p1)=>String.fromCharCode('0x'+p1)));
+    await ghFetch(`/repos/${authUser.login}/${slug}/contents/index.html`, 'PUT', {
+      message: `Deploy ${new Date().toISOString().slice(0,10)} via SiteDeploy`,
+      content, sha, branch
+    });
+
+    // 4 — enable GitHub Pages (ignore if already enabled)
+    try{
+      await ghFetch(`/repos/${authUser.login}/${slug}/pages`,'POST',{ source:{ branch, path:'/' } });
+    } catch(_){}
+
+    const siteUrl = `https://${authUser.login.toLowerCase()}.github.io/${slug}/`;
+    toast('Опубликовано!', `${slug} → Сайт будет готов через 1-3 мин`, 'success');
+    dlog.add({ type:'success', title:`Деплой: ${slug}`, msg:`${siteUrl} · ${exists?'Обновление':'Создание'} · ${branch}` });
+    await sendTG(`🚀 <b>Деплой завершён!</b>\n📦 Проект: <code>${slug}</code>\n🌐 URL: ${siteUrl}\n🌿 Ветка: ${branch}`);
+
+    $('siteName').value = '';
+    $('htmlCode').value = '';
+    updateCodeStats(); onSlugInput();
+    nav('dashboard');
+    await syncRepos();
+
+  } catch(e){
+    toast('Ошибка деплоя', e.message, 'error');
+    dlog.add({ type:'error', title:`Ошибка деплоя: ${slug}`, msg: e.message });
+  } finally{
+    btn.disabled  = false;
+    btn.innerHTML = orig;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   EDITOR HELPERS
+══════════════════════════════════════════════════ */
+function onCodeInput(){
+  clearTimeout(_debounce);
+  _debounce = setTimeout(updateCodeStats, 300);
+}
+function updateCodeStats(){
+  const v = $('htmlCode').value;
+  const lines = v ? v.split('\n').length : 0;
+  $('cLoc').textContent   = `${lines} строк · ${v.length} символов`;
+  $('cBytes').textContent = `${new Blob([v]).size} байт`;
+}
+function onSlugInput(){
+  const s = $('siteName').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-');
+  if(authUser && s){
+    $('slugPreview').textContent = `${authUser.login.toLowerCase()}.github.io/${s}/`;
+    $('pmUrl').textContent = `${authUser.login.toLowerCase()}.github.io/${s}/`;
+  } else {
+    $('slugPreview').textContent = '—';
+  }
+}
+function clearCode(){ if($('htmlCode').value && !confirm('Очистить редактор?'))return; $('htmlCode').value=''; updateCodeStats() }
+function copyCode(){ navigator.clipboard.writeText($('htmlCode').value).then(()=>toast('Скопировано','HTML скопирован в буфер','success')) }
+
+/* ══════════════════════════════════════════════════
+   PREVIEW MODAL
+══════════════════════════════════════════════════ */
+function openPrevModal(dev){
+  const src = $('htmlCode').value;
+  if(!src){ toast('Нет кода','Введите HTML для предпросмотра','warning'); return }
+  $('pmFrame').srcdoc = src;
+  $('prevModal').classList.add('open');
+  setPmDev(dev || 'desktop');
+}
+function closePrevModal(){ $('prevModal').classList.remove('open') }
+function setPmDev(d){
+  const w = $('pmWrap');
+  const a = $('pmArea');
+  w.className = `pm-frame-wrap d-${d}`;
+  a.style.alignItems = d==='desktop' ? 'stretch' : 'flex-start';
+  a.style.padding    = d==='desktop' ? '0' : '20px 16px';
+  document.querySelectorAll('.pmdb').forEach((b,i)=>b.classList.toggle('on',['mobile','tablet','desktop'][i]===d));
+}
+function openInTab(){
+  const w = window.open('','_blank');
+  w.document.write($('pmFrame').srcdoc || $('htmlCode').value);
+  w.document.close();
+}
+
+/* ══════════════════════════════════════════════════
+   TEMPLATE MODAL
+══════════════════════════════════════════════════ */
+const TPLS = [
+  {name:'Лендинг',desc:'Продающая страница',ico:'🏠',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лендинг</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#080c18;color:#e8edf8}header{background:linear-gradient(135deg,#0f1628,#1a2040);padding:80px 20px;text-align:center}h1{font-size:clamp(2rem,5vw,3.8rem);font-weight:900;background:linear-gradient(135deg,#60a5fa,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px}header p{font-size:1.05rem;color:#8a9bc0;max-width:500px;margin:0 auto 32px}.cta{display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;border-radius:99px;text-decoration:none;font-weight:700;font-size:1rem;box-shadow:0 8px 24px rgba(59,130,246,.3)}section{max-width:960px;margin:60px auto;padding:0 20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}.card{background:#0f1628;border:1px solid #1e2840;border-radius:16px;padding:28px}.card h3{font-size:1rem;font-weight:700;margin-bottom:8px;color:#60a5fa}.card p{color:#8a9bc0;line-height:1.6;font-size:.9rem}footer{text-align:center;padding:40px;color:#2a3a58;border-top:1px solid #1e2840;font-size:.85rem}</style></head><body><header><h1>Ваш заголовок</h1><p>Убедительное описание вашего продукта или услуги.</p><a href="#" class="cta">Начать →</a></header><section><div class="grid"><div class="card"><h3>⚡ Быстро</h3><p>Первое ключевое преимущество вашего продукта или услуги.</p></div><div class="card"><h3>🔒 Надёжно</h3><p>Второе ключевое преимущество вашего продукта или услуги.</p></div><div class="card"><h3>🌍 Глобально</h3><p>Третье ключевое преимущество вашего продукта или услуги.</p></div></div></section><footer>© 2025 Ваша компания</footer></body></html>`},
+  {name:'Портфолио',desc:'Личная страница',ico:'👤',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Портфолио</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a}nav{padding:18px 40px;display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:10}nav strong{font-size:1.1rem;font-weight:800}nav a{color:#64748b;text-decoration:none;font-weight:500;margin-left:24px;font-size:.9rem}nav a:hover{color:#0f172a}.hero{padding:80px 40px;max-width:900px;margin:0 auto}.hero small{color:#3b82f6;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem}.hero h1{font-size:clamp(2.5rem,6vw,4.5rem);font-weight:900;line-height:1.05;margin:12px 0 20px}.hero p{font-size:1.05rem;color:#64748b;max-width:500px;line-height:1.7}.work{max-width:900px;margin:60px auto;padding:0 40px}.work h2{font-size:1.4rem;font-weight:800;margin-bottom:24px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}.proj{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;transition:box-shadow .2s}.proj:hover{box-shadow:0 8px 24px rgba(0,0,0,.08)}.proj-img{height:160px;background:linear-gradient(135deg,#dbeafe,#e0e7ff)}.proj-body{padding:20px}.proj-body h3{font-weight:800;margin-bottom:6px}.proj-body p{color:#64748b;font-size:.88rem;line-height:1.5}</style></head><body><nav><strong>Имя Фамилия</strong><div><a href="#">Обо мне</a><a href="#">Работы</a><a href="#">Контакт</a></div></nav><div class="hero"><small>Front-end разработчик</small><h1>Привет,<br>я создаю<br>сайты</h1><p>Краткое описание опыта и специализации. Расскажите о себе.</p></div><div class="work"><h2>Работы</h2><div class="grid"><div class="proj"><div class="proj-img"></div><div class="proj-body"><h3>Проект 1</h3><p>Описание и технологии проекта.</p></div></div><div class="proj"><div class="proj-img" style="background:linear-gradient(135deg,#d1fae5,#a7f3d0)"></div><div class="proj-body"><h3>Проект 2</h3><p>Описание и технологии проекта.</p></div></div><div class="proj"><div class="proj-img" style="background:linear-gradient(135deg,#fce7f3,#fbcfe8)"></div><div class="proj-body"><h3>Проект 3</h3><p>Описание и технологии проекта.</p></div></div></div></div></body></html>`},
+  {name:'Блог',desc:'Личный блог',ico:'📝',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Блог</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Georgia,serif;background:#fff;color:#1a1a1a;max-width:680px;margin:0 auto;padding:40px 20px}header{border-bottom:2px solid #1a1a1a;padding-bottom:18px;margin-bottom:36px;display:flex;justify-content:space-between;align-items:center}header h1{font-size:1.6rem;font-style:italic}nav a{color:#1a1a1a;text-decoration:none;margin-left:18px;font-family:system-ui;font-size:.85rem}.post{border-bottom:1px solid #e5e5e5;padding:30px 0}.post-date{font-family:system-ui;font-size:.75rem;color:#666;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}.post h2{font-size:1.6rem;margin-bottom:12px}.post h2 a{color:#1a1a1a;text-decoration:none}.post h2 a:hover{text-decoration:underline}.post p{line-height:1.8;color:#333;margin-bottom:14px;font-size:.95rem}.read-more{font-family:system-ui;font-size:.82rem;color:#2563eb;text-decoration:none;font-weight:600}</style></head><body><header><h1>Мой блог</h1><nav><a href="#">Главная</a><a href="#">О блоге</a><a href="#">Архив</a></nav></header><main><article class="post"><div class="post-date">15 января 2025</div><h2><a href="#">Заголовок первой записи</a></h2><p>Вступительный абзац. Краткое резюме о чём пойдёт речь в этой публикации.</p><a href="#" class="read-more">Читать далее →</a></article><article class="post"><div class="post-date">8 января 2025</div><h2><a href="#">Заголовок второй записи</a></h2><p>Вступительный абзац второй статьи. Описание темы публикации.</p><a href="#" class="read-more">Читать далее →</a></article></main></body></html>`},
+  {name:'Магазин',desc:'Каталог товаров',ico:'🛒',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Магазин</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#f9fafb;color:#111}header{background:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.08);position:sticky;top:0;z-index:10}header strong{font-size:1.2rem;font-weight:800}.cart{background:#111;color:#fff;border:none;padding:9px 18px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem}.banner{background:linear-gradient(135deg,#1e3a5f,#0f2340);color:#fff;padding:56px 28px;text-align:center}.banner h2{font-size:2.2rem;font-weight:900;margin-bottom:10px}.banner p{color:#93c5fd;margin-bottom:22px}.banner button{background:#3b82f6;color:#fff;border:none;padding:12px 28px;border-radius:99px;font-weight:700;cursor:pointer}.products{max-width:1100px;margin:36px auto;padding:0 20px}.products h3{font-size:1.2rem;font-weight:800;margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}.card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.07)}.card-img{height:170px;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:3rem}.card-body{padding:14px}.card-body h4{font-weight:700;margin-bottom:3px;font-size:.95rem}.price{color:#059669;font-size:1.15rem;font-weight:800;margin:8px 0}.add-btn{width:100%;padding:9px;background:#111;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:.85rem}</style></head><body><header><strong>МойМагазин</strong><button class="cart">🛒 Корзина (0)</button></header><div class="banner"><h2>Скидки до 50%</h2><p>Летняя распродажа на все категории</p><button>Смотреть акции</button></div><div class="products"><h3>Популярные товары</h3><div class="grid"><div class="card"><div class="card-img">📱</div><div class="card-body"><h4>Товар 1</h4><p style="color:#6b7280;font-size:.82rem">Краткое описание</p><div class="price">2 990 ₽</div><button class="add-btn">В корзину</button></div></div><div class="card"><div class="card-img">💻</div><div class="card-body"><h4>Товар 2</h4><p style="color:#6b7280;font-size:.82rem">Краткое описание</p><div class="price">5 490 ₽</div><button class="add-btn">В корзину</button></div></div><div class="card"><div class="card-img">🎧</div><div class="card-body"><h4>Товар 3</h4><p style="color:#6b7280;font-size:.82rem">Краткое описание</p><div class="price">3 190 ₽</div><button class="add-btn">В корзину</button></div></div><div class="card"><div class="card-img">⌚</div><div class="card-body"><h4>Товар 4</h4><p style="color:#6b7280;font-size:.82rem">Краткое описание</p><div class="price">7 990 ₽</div><button class="add-btn">В корзину</button></div></div></div></div></body></html>`},
+  {name:'404',desc:'Страница ошибки',ico:'⚠️',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#080c18;color:#f5f5f5;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px}.c{max-width:440px}.n{font-size:7rem;font-weight:900;line-height:1;background:linear-gradient(135deg,#f97316,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent}h1{font-size:1.6rem;font-weight:800;margin:14px 0 10px}p{color:#6b7280;line-height:1.7;margin-bottom:28px;font-size:.95rem}a{display:inline-block;padding:11px 26px;background:#fff;color:#080c18;border-radius:99px;font-weight:700;text-decoration:none}a:hover{background:#e5e5e5}</style></head><body><div class="c"><div class="n">404</div><h1>Страница не найдена</h1><p>Запрошенная страница не существует или была перемещена.</p><a href="/">← На главную</a></div></body></html>`},
+  {name:'Скоро',desc:'Coming soon страница',ico:'🚧',code:`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Скоро</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:#030712;color:#f9fafb;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:20px}.bg{position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(99,102,241,.25),transparent);pointer-events:none}.c{position:relative;max-width:540px}.bdg{display:inline-block;padding:5px 14px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);border-radius:99px;font-size:.75rem;font-weight:700;color:#818cf8;letter-spacing:.08em;text-transform:uppercase;margin-bottom:22px}h1{font-size:clamp(2.2rem,7vw,4.5rem);font-weight:900;line-height:1.1;margin-bottom:18px}h1 span{background:linear-gradient(135deg,#818cf8,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent}p{color:#6b7280;font-size:1rem;line-height:1.7;margin-bottom:36px}.form{display:flex;gap:8px;max-width:380px;margin:0 auto}.form input{flex:1;padding:12px 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#fff;font-size:.9rem;outline:none}.form button{padding:12px 20px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;white-space:nowrap}</style></head><body><div class="bg"></div><div class="c"><div class="bdg">В разработке</div><h1>Скоро <span>здесь</span><br>появится кое-что</h1><p>Работаем над чем-то крутым. Оставьте email — узнаете первыми.</p><div class="form"><input type="email" placeholder="ваш@email.com"><button>Уведомить</button></div></div></body></html>`},
+];
+
+function openTplModal(){
+  const grid = $('tplGrid');
+  grid.innerHTML = TPLS.map((t,i)=>`<button class="tpl-item" onclick="applyTpl(${i})"><div class="tpl-item-ico">${t.ico}</div><div class="tpl-item-name">${esc(t.name)}</div><div class="tpl-item-desc">${esc(t.desc)}</div></button>`).join('');
+  $('tplModal').classList.add('open');
+}
+function closeTplModal(){ $('tplModal').classList.remove('open') }
+function applyTpl(i){
+  const t = TPLS[i];
+  $('htmlCode').value = t.code;
+  if(!$('siteName').value) $('siteName').value = t.name.toLowerCase().replace(/[^a-z0-9]/g,'-');
+  updateCodeStats(); onSlugInput();
+  closeTplModal();
+  toast('Шаблон применён', t.name + ' загружен в редактор', 'success');
+}
+
+/* ══════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════ */
+async function saveSettings(){
+  vault.save();
+  toast('Сохранено','Токены записаны в браузер','success');
+  authUser = null;
+  await initApp();
+}
+function wipeAll(){
+  if(!confirm('Удалить ВСЕ данные (токены, историю, настройки)?'))return;
+  localStorage.clear();
+  location.reload();
+}
+
+/* ══════════════════════════════════════════════════
+   TELEGRAM
+══════════════════════════════════════════════════ */
+async function sendTG(text){
+  const {tgT,tgC} = vault.get();
+  if(!tgT||!tgC) return;
+  try{
+    await fetch(`https://api.telegram.org/bot${tgT}/sendMessage`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:tgC,text,parse_mode:'HTML',disable_web_page_preview:true})
+    });
+  }catch(_){}
+}
+
+/* ══════════════════════════════════════════════════
+   FILE IMPORT
+══════════════════════════════════════════════════ */
+$('fileIn').addEventListener('change', function(){
+  const f = this.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    $('htmlCode').value = e.target.result;
+    updateCodeStats();
+    toast('Файл загружен', f.name, 'success');
+  };
+  r.readAsText(f, 'UTF-8');
+  this.value = '';
+});
+
+/* ══════════════════════════════════════════════════
+   CLIPBOARD FALLBACK
+══════════════════════════════════════════════════ */
+function fallbackCopy(t){ const el=document.createElement('textarea'); el.value=t; document.body.appendChild(el); el.select(); document.execCommand('copy'); el.remove() }
+
+/* ══════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter'){
+    if($('tab-editor').classList.contains('act')){ e.preventDefault(); startDeploy() }
+  }
+  if(e.key==='Escape'){
+    closePrevModal();
+    closeTplModal();
+    closeDelModal();
+  }
+});
+
+/* ══════════════════════════════════════════════════
+   BOOTSTRAP
+══════════════════════════════════════════════════ */
+window.addEventListener('load', () => {
+  // Restore theme
+  const t = ls(K.theme) || 'dark';
+  setTheme(t);
+
+  // Fill saved tokens
+  vault.fill();
+
+  // Render log + badge
+  dlog.render();
+  updLogBadge();
+
+  // Initial code stats
+  updateCodeStats();
+
+  // Init (no redirect, shows dashboard always)
+  initApp();
+});
+</script>
+</body>
+</html>
